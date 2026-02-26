@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NYC → San Diego · 1996 FXDL Road Trip</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0c0a;
+    --surface: #151310;
+    --card: #1c1914;
+    --card-hover: #231f19;
+    --border: #2e2a24;
+    --orange: #e8622a;
+    --amber: #d4923a;
+    --cream: #e8e0d0;
+    --muted: #8a7f72;
+    --green: #5a9a5a;
+    --blue: #4a8ab8;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--cream);
+    font-family: 'IBM Plex Sans', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+  }
+
+  .sidebar {
+    width: 400px; min-width: 400px; height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+    z-index: 10;
+  }
+  .sidebar-header { padding: 24px 20px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+    letter-spacing: 0.2em; color: var(--orange); text-transform: uppercase; margin-bottom: 4px;
+  }
+  .sidebar-title { font-family: 'Bebas Neue', sans-serif; font-size: 30px; letter-spacing: 0.04em; line-height: 1; }
+  .sidebar-sub { font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 300; }
+
+  .stats-bar {
+    display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .stat { flex: 1; padding: 12px 0; text-align: center; border-right: 1px solid var(--border); }
+  .stat:last-child { border-right: none; }
+  .stat-val { font-family: 'Bebas Neue', sans-serif; font-size: 20px; line-height: 1; }
+  .stat-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; margin-top: 3px; }
+
+  .seg-list { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  .seg-row {
+    display: flex; align-items: stretch; border-bottom: 1px solid var(--border);
+    cursor: pointer; transition: background 0.15s; position: relative;
+  }
+  .seg-row:hover { background: var(--card-hover); }
+  .seg-row.active { background: var(--card); }
+  .seg-row.active::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--orange);
+  }
+  .seg-num {
+    width: 48px; min-width: 48px; display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: var(--muted);
+    border-right: 1px solid var(--border);
+  }
+  .seg-row.active .seg-num { color: var(--orange); }
+  .seg-body { flex: 1; padding: 12px 14px; }
+  .seg-dates { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; }
+  .seg-title { font-size: 13px; font-weight: 500; margin-top: 3px; line-height: 1.3; }
+  .seg-meta { display: flex; gap: 12px; margin-top: 5px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted); }
+
+  /* Detail panel */
+  .detail { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+  .detail.on { display: flex; }
+  .detail-back {
+    padding: 10px 20px; border-bottom: 1px solid var(--border);
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted);
+    cursor: pointer; flex-shrink: 0; transition: color 0.15s;
+  }
+  .detail-back:hover { color: var(--orange); }
+  .detail-scroll { flex: 1; overflow-y: auto; padding: 16px 20px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  .d-dates { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.15em; color: var(--orange); text-transform: uppercase; }
+  .d-title { font-family: 'Bebas Neue', sans-serif; font-size: 24px; margin-top: 4px; line-height: 1.1; }
+  .d-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .d-card { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 10px; }
+  .d-card-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; }
+  .d-card-val { font-family: 'Bebas Neue', sans-serif; font-size: 18px; margin-top: 2px; }
+  .d-days-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.15em; color: var(--muted); text-transform: uppercase; margin: 16px 0 10px; }
+  .d-day { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .d-day-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .d-day-name { font-weight: 500; font-size: 13px; }
+  .d-day-mi { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--amber); }
+  .d-day-route { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .d-day-stop { margin-top: 5px; font-size: 11px; color: var(--green); font-style: italic; }
+
+  .sidebar-footer {
+    padding: 10px 20px; border-top: 1px solid var(--border);
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted);
+    flex-shrink: 0; display: flex; justify-content: space-between;
+  }
+
+  /* Map area */
+  .map-wrap { flex: 1; position: relative; background: #0a0a0a; }
+  #map { width: 100%; height: 100%; }
+
+  .map-ctrls {
+    position: absolute; top: 10px; right: 10px; z-index: 800;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .ctrl-group {
+    display: flex; background: var(--card); border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+  }
+  .ctrl-btn {
+    padding: 7px 12px; font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+    letter-spacing: 0.06em; color: var(--muted); background: transparent; border: none;
+    cursor: pointer; transition: all 0.15s; text-transform: uppercase;
+  }
+  .ctrl-btn:not(:last-child) { border-right: 1px solid var(--border); }
+  .ctrl-btn.active { color: var(--cream); background: var(--card-hover); }
+  .ctrl-btn:hover:not(.active) { color: var(--cream); }
+
+  .fit-btn {
+    position: absolute; bottom: 20px; right: 10px; z-index: 800;
+    padding: 7px 12px; font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+    letter-spacing: 0.06em; color: var(--muted); background: var(--card);
+    border: 1px solid var(--border); border-radius: 6px; cursor: pointer;
+    text-transform: uppercase; transition: all 0.15s;
+  }
+  .fit-btn:hover { color: var(--cream); background: var(--card-hover); }
+
+  /* Loading state */
+  .map-loading {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--muted);
+    letter-spacing: 0.1em; text-transform: uppercase; z-index: 5;
+  }
+  .map-loading.hidden { display: none; }
+
+  @media (max-width: 900px) {
+    body { flex-direction: column; }
+    .sidebar { width: 100%; min-width: unset; height: 40vh; }
+    .map-wrap { height: 60vh; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-header">
+    <div class="eyebrow">Spring 2026 · 1996 Harley FXDL</div>
+    <div class="sidebar-title">NYC → San Diego</div>
+    <div class="sidebar-sub">Southern route · Weekends + long weekends</div>
+  </div>
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-val">2,830</div><div class="stat-lbl">Total Miles</div></div>
+    <div class="stat"><div class="stat-val">7</div><div class="stat-lbl">Segments</div></div>
+    <div class="stat"><div class="stat-val">16</div><div class="stat-lbl">Riding Days</div></div>
+    <div class="stat"><div class="stat-val">Apr 19</div><div class="stat-lbl">Arrive</div></div>
+  </div>
+  <div id="listView" class="seg-list"></div>
+  <div id="detailPanel" class="detail">
+    <div class="detail-back" id="backBtn">← All segments</div>
+    <div class="detail-scroll" id="detailScroll"></div>
+  </div>
+  <div class="sidebar-footer">
+    <span>Avg 177 mi/day</span>
+    <span>Deadline: Apr 26</span>
+  </div>
+</div>
+
+<div class="map-wrap">
+  <div class="map-loading" id="mapLoading">Loading map…</div>
+  <div id="map"></div>
+  <div class="map-ctrls">
+    <div class="ctrl-group">
+      <button class="ctrl-btn active" data-layer="dark">Map</button>
+      <button class="ctrl-btn" data-layer="sat">Satellite</button>
+      <button class="ctrl-btn" data-layer="topo">Terrain</button>
+    </div>
+  </div>
+  <button class="fit-btn" id="fitBtn">⌖ Full route</button>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+// Load Leaflet dynamically
+// ════════════════════════════════════════════
+function loadCSS(url) {
+  return new Promise((resolve, reject) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = url;
+    link.onload = resolve;
+    link.onerror = reject;
+    document.head.appendChild(link);
+  });
+}
+
+function loadJS(url) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = url;
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+}
+
+// ════════════════════════════════════════════
+// Trip data
+// ════════════════════════════════════════════
+const SEGMENTS = [
+  {
+    id:1, title:"NYC to Richmond, VA", dates:"Mar 6–8", miles:340, days:2, avg:170,
+    route:"I-95 South through NJ, DE, MD → Richmond", color:"#e8622a",
+    stops:[
+      {name:"Sunnyside, Queens",lat:40.7433,lng:-73.9196,note:"Home base — start of the journey",type:"start"},
+      {name:"Philadelphia, PA",lat:39.9526,lng:-75.1652,note:"Quick fuel stop, Pat's or Geno's cheesesteak"},
+      {name:"Baltimore, MD",lat:39.2904,lng:-76.6122,note:"Lunch at LP Steamers if timing works"},
+      {name:"Richmond, VA",lat:37.5407,lng:-77.4360,note:"Night stop — Buzzy's in Carytown"}
+    ],
+    dayByDay:[
+      {day:"Friday, Mar 6",miles:190,route:"Sunnyside → Philadelphia → Baltimore",stop:"Lunch in Philly — Pat's King of Steaks"},
+      {day:"Saturday, Mar 7",miles:150,route:"Baltimore → Richmond",stop:"Rest day evening in Carytown"}
+    ]
+  },
+  {
+    id:2, title:"Richmond to Knoxville, TN", dates:"Mar 14–15", miles:450, days:2, avg:225,
+    route:"I-81 through Shenandoah Valley → I-40 to Knoxville", color:"#d4923a",
+    stops:[
+      {name:"Charlottesville, VA",lat:38.0293,lng:-78.4767,note:"Blue Ridge views start here"},
+      {name:"Roanoke, VA",lat:37.2710,lng:-79.9414,note:"Fuel stop — scenic overlook on the Star"},
+      {name:"Bristol, TN",lat:36.5951,lng:-82.1887,note:"Birthplace of country music"},
+      {name:"Knoxville, TN",lat:35.9606,lng:-83.9207,note:"Night stop — Market Square for BBQ"}
+    ],
+    dayByDay:[
+      {day:"Saturday, Mar 14",miles:260,route:"Richmond → Charlottesville → Roanoke → Bristol",stop:"Shenandoah Valley scenic riding"},
+      {day:"Sunday, Mar 15",miles:190,route:"Bristol → Knoxville",stop:"Lunch on Market Square"}
+    ]
+  },
+  {
+    id:3, title:"Knoxville to Memphis, TN", dates:"Mar 21–22", miles:395, days:2, avg:198,
+    route:"I-40 West across Tennessee", color:"#c97a2e",
+    stops:[
+      {name:"Cookeville, TN",lat:36.1628,lng:-85.5016,note:"Cream City ice cream shop"},
+      {name:"Nashville, TN",lat:36.1627,lng:-86.7816,note:"Hot chicken at Prince's or Hattie B's"},
+      {name:"Jackson, TN",lat:35.6145,lng:-88.8139,note:"Casey Jones Village quick stop"},
+      {name:"Memphis, TN",lat:35.1495,lng:-90.0490,note:"Beale Street — Central BBQ for ribs"}
+    ],
+    dayByDay:[
+      {day:"Saturday, Mar 21",miles:260,route:"Knoxville → Cookeville → Nashville",stop:"Hot chicken lunch in Nashville"},
+      {day:"Sunday, Mar 22",miles:135,route:"Nashville → Jackson → Memphis",stop:"Beale Street evening on the river"}
+    ]
+  },
+  {
+    id:4, title:"Memphis to Oklahoma City", dates:"Mar 28–29", miles:465, days:2, avg:233,
+    route:"I-40 West through Little Rock → OKC", color:"#b06828",
+    stops:[
+      {name:"Little Rock, AR",lat:34.7465,lng:-92.2896,note:"Doe's Eat Place for tamales"},
+      {name:"Fort Smith, AR",lat:35.3859,lng:-94.3985,note:"Fuel stop on the Oklahoma border"},
+      {name:"Oklahoma City, OK",lat:35.4676,lng:-97.5164,note:"Route 66 starts — Cattlemen's Steakhouse"}
+    ],
+    dayByDay:[
+      {day:"Saturday, Mar 28",miles:265,route:"Memphis → Little Rock → Fort Smith",stop:"Tamales at Doe's in Little Rock"},
+      {day:"Sunday, Mar 29",miles:200,route:"Fort Smith → Oklahoma City",stop:"Cattlemen's Steakhouse est. 1910"}
+    ]
+  },
+  {
+    id:5, title:"OKC to Amarillo, TX", dates:"Apr 4–5", miles:265, days:2, avg:133,
+    route:"Route 66 corridor → Texas panhandle", color:"#e8622a",
+    stops:[
+      {name:"El Reno, OK",lat:35.5323,lng:-97.9550,note:"Sid's Diner — famous onion burgers"},
+      {name:"Clinton, OK",lat:35.5156,lng:-98.9673,note:"Route 66 Museum"},
+      {name:"Shamrock, TX",lat:35.2140,lng:-100.2490,note:"U-Drop Inn — inspiration for Cars movie"},
+      {name:"Amarillo, TX",lat:35.2220,lng:-101.8313,note:"Cadillac Ranch + Big Texan Steak Ranch"}
+    ],
+    dayByDay:[
+      {day:"Saturday, Apr 4",miles:165,route:"OKC → El Reno → Clinton → Shamrock",stop:"Route 66 Museum + Sid's onion burgers"},
+      {day:"Sunday, Apr 5",miles:100,route:"Shamrock → Amarillo",stop:"Cadillac Ranch at golden hour"}
+    ]
+  },
+  {
+    id:6, title:"Amarillo to Albuquerque, NM", dates:"Apr 9–11", miles:480, days:3, avg:160,
+    route:"I-40 through NM high desert → detour to White Sands", color:"#d4923a",
+    stops:[
+      {name:"Tucumcari, NM",lat:35.1717,lng:-103.7249,note:"Blue Swallow Motel — iconic neon"},
+      {name:"Santa Rosa, NM",lat:34.9384,lng:-104.6827,note:"Blue Hole — crystal clear swimming"},
+      {name:"Albuquerque, NM",lat:35.0844,lng:-106.6504,note:"Old Town + Frontier Restaurant"},
+      {name:"White Sands, NM",lat:32.7872,lng:-106.3257,note:"Detour south — surreal white dunes"}
+    ],
+    dayByDay:[
+      {day:"Thursday, Apr 9",miles:180,route:"Amarillo → Tucumcari → Santa Rosa",stop:"Blue Swallow Motel neon photo op"},
+      {day:"Friday, Apr 10",miles:120,route:"Santa Rosa → Albuquerque",stop:"Old Town walking + Frontier Restaurant"},
+      {day:"Saturday, Apr 11",miles:180,route:"Albuquerque → White Sands (round trip)",stop:"Sunset at White Sands dunes"}
+    ]
+  },
+  {
+    id:7, title:"Albuquerque to San Diego", dates:"Apr 17–19", miles:435, days:3, avg:145,
+    route:"I-40 → Flagstaff → I-17 → I-8 → San Diego", color:"#4a8ab8",
+    stops:[
+      {name:"Gallup, NM",lat:35.5281,lng:-108.7426,note:"Trading posts + Route 66 murals"},
+      {name:"Holbrook, AZ",lat:34.9023,lng:-110.1579,note:"Wigwam Motel — sleep in a teepee"},
+      {name:"Flagstaff, AZ",lat:35.1983,lng:-111.6513,note:"Mountain town — Beaver Street Brewery"},
+      {name:"Yuma, AZ",lat:32.6927,lng:-114.6277,note:"Lutes Casino for the weirdest lunch ever"},
+      {name:"San Diego, CA",lat:32.7157,lng:-117.1611,note:"You made it! Park the Dyna at the beach.",type:"end"}
+    ],
+    dayByDay:[
+      {day:"Friday, Apr 17",miles:175,route:"Albuquerque → Gallup → Holbrook",stop:"Wigwam Motel — bucket list overnight"},
+      {day:"Saturday, Apr 18",miles:155,route:"Holbrook → Flagstaff → south on I-17",stop:"Beaver Street Brewery lunch"},
+      {day:"Sunday, Apr 19",miles:180,route:"Yuma → San Diego",stop:"Pacific Ocean. You did it."}
+    ]
+  }
+];
+
+// ════════════════════════════════════════════
+// Build sidebar list
+// ════════════════════════════════════════════
+const listEl = document.getElementById('listView');
+listEl.innerHTML = SEGMENTS.map(s => `
+  <div class="seg-row" data-id="${s.id}">
+    <div class="seg-num">${String(s.id).padStart(2,'0')}</div>
+    <div class="seg-body">
+      <div class="seg-dates">${s.dates}</div>
+      <div class="seg-title">${s.title}</div>
+      <div class="seg-meta">
+        <span>${s.miles} mi</span>
+        <span>${s.days} day${s.days>1?'s':''}</span>
+        <span>~${s.avg} mi/day</span>
+      </div>
+    </div>
+  </div>
+`).join('');
+
+// ════════════════════════════════════════════
+// Initialize map once Leaflet loads
+// ════════════════════════════════════════════
+let map, routeLines = [], allMarkers = [], fullBounds, activeSegId = null;
+
+async function initMap() {
+  try {
+    // Load Leaflet
+    await loadCSS('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css');
+    await loadJS('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js');
+
+    document.getElementById('mapLoading').classList.add('hidden');
+
+    map = L.map('map', { center: [35.5, -95], zoom: 5, zoomControl: true, attributionControl: false });
+
+    // Tile layers
+    const darkTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      maxZoom: 19, subdomains: 'abcd'
+    });
+    const satTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19
+    });
+    const topoTiles = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+      maxZoom: 17
+    });
+
+    darkTiles.addTo(map);
+    let activeTileKey = 'dark';
+    const tileLayers = { dark: darkTiles, sat: satTiles, topo: topoTiles };
+
+    document.querySelectorAll('.ctrl-btn[data-layer]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.layer;
+        if (k === activeTileKey) return;
+        map.removeLayer(tileLayers[activeTileKey]);
+        tileLayers[k].addTo(map);
+        activeTileKey = k;
+        document.querySelectorAll('.ctrl-btn[data-layer]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    // Draw routes + markers
+    const allCoords = [];
+
+    SEGMENTS.forEach(seg => {
+      const coords = seg.stops.map(s => [s.lat, s.lng]);
+      coords.forEach(c => allCoords.push(c));
+
+      const shadow = L.polyline(coords, { color: '#000', weight: 6, opacity: 0.25, smoothFactor: 1.5 }).addTo(map);
+      const line = L.polyline(coords, {
+        color: seg.color, weight: 3.5, opacity: 0.85, smoothFactor: 1.5,
+        lineCap: 'round', lineJoin: 'round'
+      }).addTo(map);
+
+      line.on('click', () => showSegment(seg.id));
+      shadow.on('click', () => showSegment(seg.id));
+      routeLines.push({ line, shadow, segId: seg.id });
+
+      seg.stops.forEach(stop => {
+        const isSpecial = stop.type === 'start' || stop.type === 'end';
+        const size = isSpecial ? 18 : 12;
+        let bg = seg.color;
+        if (stop.type === 'start') bg = '#5a9a5a';
+        if (stop.type === 'end') bg = '#4a8ab8';
+
+        const icon = L.divIcon({
+          className: '',
+          html: `<div style="
+            width:${size}px; height:${size}px; border-radius:50%;
+            background:${bg}; border:2px solid #e8e0d0;
+            box-shadow:0 0 8px ${bg}88;
+            cursor:pointer; transition: transform 0.15s;
+          "></div>`,
+          iconSize: [size, size],
+          iconAnchor: [size/2, size/2]
+        });
+
+        const marker = L.marker([stop.lat, stop.lng], { icon }).addTo(map);
+
+        marker.bindPopup(`
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:0.03em;margin-bottom:3px;">${stop.name}</div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#8a7f72;letter-spacing:0.1em;text-transform:uppercase;">${seg.dates} · Segment ${seg.id}</div>
+          ${stop.note ? `<div style="font-size:12px;color:#d4923a;margin-top:5px;font-style:italic;">${stop.note}</div>` : ''}
+        `, {
+          closeButton: false,
+          offset: [0, -4],
+          className: 'dark-popup'
+        });
+
+        marker.on('click', () => showSegment(seg.id));
+        allMarkers.push({ marker, segId: seg.id });
+      });
+    });
+
+    // Style popups
+    const popupStyle = document.createElement('style');
+    popupStyle.textContent = `
+      .dark-popup .leaflet-popup-content-wrapper {
+        background: #1c1914 !important; color: #e8e0d0 !important;
+        border-radius: 8px !important; border: 1px solid #2e2a24 !important;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.5) !important;
+        font-family: 'IBM Plex Sans', sans-serif !important;
+      }
+      .dark-popup .leaflet-popup-tip { background: #1c1914 !important; }
+      .dark-popup .leaflet-popup-content { margin: 10px 14px !important; }
+    `;
+    document.head.appendChild(popupStyle);
+
+    // Fit to route
+    fullBounds = L.latLngBounds(allCoords).pad(0.08);
+    map.fitBounds(fullBounds);
+
+    document.getElementById('fitBtn').addEventListener('click', () => {
+      map.fitBounds(fullBounds, { animate: true, duration: 0.4 });
+      showList();
+    });
+
+  } catch (err) {
+    document.getElementById('mapLoading').textContent = 'Map failed to load — ' + err.message;
+  }
+}
+
+// ════════════════════════════════════════════
+// Segment selection
+// ════════════════════════════════════════════
+function showSegment(id) {
+  activeSegId = id;
+  const seg = SEGMENTS.find(s => s.id === id);
+
+  // Highlight sidebar
+  document.querySelectorAll('.seg-row').forEach(r => r.classList.toggle('active', +r.dataset.id === id));
+
+  // Build detail
+  const daysHtml = seg.dayByDay.map(d => `
+    <div class="d-day">
+      <div class="d-day-head"><div class="d-day-name">${d.day}</div><div class="d-day-mi">${d.miles} mi</div></div>
+      <div class="d-day-route">${d.route}</div>
+      ${d.stop ? `<div class="d-day-stop">↳ ${d.stop}</div>` : ''}
+    </div>
+  `).join('');
+
+  document.getElementById('detailScroll').innerHTML = `
+    <div class="d-dates">${seg.dates}</div>
+    <div class="d-title">${seg.title}</div>
+    <div class="d-grid">
+      <div class="d-card"><div class="d-card-lbl">Miles</div><div class="d-card-val">${seg.miles}</div></div>
+      <div class="d-card"><div class="d-card-lbl">Days</div><div class="d-card-val">${seg.days}</div></div>
+      <div class="d-card"><div class="d-card-lbl">Daily Avg</div><div class="d-card-val">${seg.avg} mi</div></div>
+      <div class="d-card"><div class="d-card-lbl">Route</div><div class="d-card-val" style="font-size:11px;line-height:1.3">${seg.route}</div></div>
+    </div>
+    <div class="d-days-lbl">Day by day</div>
+    ${daysHtml}
+  `;
+
+  listEl.style.display = 'none';
+  document.getElementById('detailPanel').classList.add('on');
+  document.getElementById('detailPanel').style.display = 'flex';
+
+  // Highlight on map
+  if (map) {
+    routeLines.forEach(rl => {
+      if (rl.segId === id) {
+        rl.line.setStyle({ weight: 5, opacity: 1 });
+        rl.shadow.setStyle({ weight: 8, opacity: 0.35 });
+      } else {
+        rl.line.setStyle({ weight: 2, opacity: 0.2 });
+        rl.shadow.setStyle({ weight: 4, opacity: 0.08 });
+      }
+    });
+    const segCoords = seg.stops.map(s => [s.lat, s.lng]);
+    map.fitBounds(L.latLngBounds(segCoords).pad(0.35), { animate: true, duration: 0.4 });
+  }
+}
+
+function showList() {
+  activeSegId = null;
+  listEl.style.display = 'block';
+  document.getElementById('detailPanel').classList.remove('on');
+  document.getElementById('detailPanel').style.display = 'none';
+  document.querySelectorAll('.seg-row').forEach(r => r.classList.remove('active'));
+
+  if (map) {
+    routeLines.forEach(rl => {
+      rl.line.setStyle({ weight: 3.5, opacity: 0.85 });
+      rl.shadow.setStyle({ weight: 6, opacity: 0.25 });
+    });
+    map.fitBounds(fullBounds, { animate: true, duration: 0.4 });
+  }
+}
+
+// Wire up sidebar clicks
+document.querySelectorAll('.seg-row').forEach(row => {
+  row.addEventListener('click', () => showSegment(+row.dataset.id));
+});
+document.getElementById('backBtn').addEventListener('click', showList);
+
+// Go
+initMap();
+</script>
+</body>
+</html>
